@@ -1,0 +1,148 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+
+/*
+ * Brand palette: blush F1DEDE, lilac BBACC1, mauve 80727B, sage 909580, olive
+ * 545643. Every other value is a lighter or darker shade of one of these, made
+ * so that text stays readable (at least 4.5:1). The exception is `danger`, a
+ * deeper rose than blush can give, because breaking changes must stand out.
+ */
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+
+  --color-page: light-dark(#f1dede, #1d1a1c);
+  --color-surface: light-dark(#fffbfa, #282427);
+  --color-sunken: light-dark(#faf1f0, #221f21);
+  --color-line: light-dark(#e0d0d4, #453e43);
+  --color-field: #80727b;
+  --color-ink: light-dark(#2c272a, #f1dede);
+  --color-muted: light-dark(#665a62, #bbacc1);
+
+  --color-accent: light-dark(#545643, #909580);
+  --color-accent-strong: light-dark(#3a3c2d, #b7bca7);
+  --color-accent-soft: light-dark(#bbacc1, #463e4b);
+  --color-on-accent: light-dark(#ffffff, #1d1a1c);
+
+  --color-danger: light-dark(#8a2b38, #f0abb0);
+  --color-danger-soft: light-dark(#eccfd1, #4a2b30);
+  --color-warn: light-dark(#4d4153, #ddd0e2);
+  --color-warn-soft: light-dark(#e2d9e6, #3d3542);
+  --color-ok: light-dark(#48512f, #bcc6a5);
+  --color-ok-soft: light-dark(#e1e5d6, #353a2b);
+
+  --color-phase-fetch: #bbacc1;
+  --color-phase-map: #909580;
+  --color-phase-reduce: light-dark(#545643, #f1dede);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    accent-color: var(--color-accent);
+    scrollbar-color: var(--color-line) transparent;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding-inline: 0.875rem;
+  border-radius: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 560;
+  white-space: nowrap;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+@utility btn-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+
+  &:hover:not(:disabled) {
+    background: var(--color-accent-strong);
+  }
+}
+
+@utility btn-quiet {
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-field);
+    background: var(--color-sunken);
+  }
+}
+
+@utility skeleton {
+  border-radius: 0.25rem;
+  background: var(--color-line);
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+
+/* Evidence unfolds from its bullet, which shows what the click affected. */
+@utility unfold {
+  animation: unfold 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes unfold {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

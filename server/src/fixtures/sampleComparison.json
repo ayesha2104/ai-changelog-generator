@@ -1,0 +1,124 @@
+{
+  "source": {
+    "repo": "sample/pay-sdk",
+    "label": "v1.4.0...v1.5.0",
+    "base": "v1.4.0",
+    "head": "v1.5.0",
+    "repo_url": null,
+    "compare_url": null,
+    "is_sample": true
+  },
+  "commits": [
+    {
+      "sha": "c78634ff69312d00b3ad25dde3fd90a970d2a15e",
+      "message": "refactor: simplify amount handling in createCharge"
+    },
+    {
+      "sha": "ab590c72286082018071dffec0e7513fe560eeb1",
+      "message": "feat: add createRefund for full and partial refunds"
+    },
+    {
+      "sha": "b8caec3889b661763274b9bf40f1b83492be5456",
+      "message": "fix: compare webhook signatures in constant time"
+    },
+    {
+      "sha": "dc2d16d8adc00bf75ebb3a7ed547a5be3c703e7d",
+      "message": "perf: reuse currency formatters instead of building one per call"
+    },
+    {
+      "sha": "e0a9892018a78d9e0e880c2e0a79cb724914cc52",
+      "message": "chore: format, refresh lockfile and logo"
+    }
+  ],
+  "files": [
+    {
+      "path": "assets/logo.svg",
+      "previousPath": null,
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "patch": "@@ -1 +1 @@\n-<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"8\" height=\"8\"/></svg>\n+<svg xmlns=\"http://www.w3.org/2000/svg\"><circle r=\"4\"/></svg>",
+      "commitShas": [
+        "e0a9892018a78d9e0e880c2e0a79cb724914cc52"
+      ]
+    },
+    {
+      "path": "package-lock.json",
+      "previousPath": null,
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "patch": "@@ -1 +1 @@\n-{\"name\":\"pay-sdk\",\"version\":\"1.4.0\",\"lockfileVersion\":3}\n+{\"name\":\"pay-sdk\",\"version\":\"1.5.0\",\"lockfileVersion\":3}",
+      "commitShas": [
+        "e0a9892018a78d9e0e880c2e0a79cb724914cc52"
+      ]
+    },
+    {
+      "path": "src/client.js",
+      "previousPath": null,
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "patch": "@@ -10,10 +10,10 @@ export class PayClient {\n     this.timeout = options.timeout ?? DEFAULT_TIMEOUT_MS;\n   }\n \n-  /** Creates a charge. `amount` is in dollars, e.g. 12.5 for $12.50. */\n+  /** Creates a charge. `amount` is in the smallest currency unit, e.g. 1250 for $12.50. */\n   async createCharge({ amount, currency = 'usd', customerId }) {\n     return request(this, 'POST', '/v1/charges', {\n-      amount: Math.round(amount * 100),\n+      amount,\n       currency,\n       customer: customerId,\n     });",
+      "commitShas": [
+        "c78634ff69312d00b3ad25dde3fd90a970d2a15e"
+      ]
+    },
+    {
+      "path": "src/ids.js",
+      "previousPath": null,
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "patch": "@@ -1,3 +1,3 @@\n export const isId = (value) => {\n-  return /^ch_/.test(value);\n+    return /^ch_/.test(value);\n };",
+      "commitShas": [
+        "e0a9892018a78d9e0e880c2e0a79cb724914cc52"
+      ]
+    },
+    {
+      "path": "src/index.js",
+      "previousPath": null,
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "patch": "@@ -1,2 +1,3 @@\n export { PayClient } from './client.js';\n export { verifySignature } from './webhooks.js';\n+export { createRefund } from './refunds.js';",
+      "commitShas": [
+        "ab590c72286082018071dffec0e7513fe560eeb1"
+      ]
+    },
+    {
+      "path": "src/money.js",
+      "previousPath": null,
+      "status": "modified",
+      "additions": 10,
+      "deletions": 5,
+      "patch": "@@ -1,7 +1,12 @@\n+const formatters = new Map();\n+\n+function getFormatter(currency) {\n+  if (!formatters.has(currency)) {\n+    formatters.set(currency, new Intl.NumberFormat('en-US', { style: 'currency', currency }));\n+  }\n+  return formatters.get(currency);\n+}\n+\n export function formatAmount(cents, currency) {\n-  const formatter = new Intl.NumberFormat('en-US', {\n-    style: 'currency',\n-    currency,\n-  });\n-  return formatter.format(cents / 100);\n+  return getFormatter(currency).format(cents / 100);\n }",
+      "commitShas": [
+        "dc2d16d8adc00bf75ebb3a7ed547a5be3c703e7d"
+      ]
+    },
+    {
+      "path": "src/refunds.js",
+      "previousPath": null,
+      "status": "added",
+      "additions": 6,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,6 @@\n+import { request } from './http.js';\n+\n+/** Refunds a charge. Omit `amount` to refund it in full. */\n+export async function createRefund(client, chargeId, { amount, reason } = {}) {\n+  return request(client, 'POST', `/v1/charges/${chargeId}/refunds`, { amount, reason });\n+}",
+      "commitShas": [
+        "ab590c72286082018071dffec0e7513fe560eeb1"
+      ]
+    },
+    {
+      "path": "src/webhooks.js",
+      "previousPath": null,
+      "status": "modified",
+      "additions": 4,
+      "deletions": 3,
+      "patch": "@@ -1,6 +1,7 @@\n-import { createHmac } from 'node:crypto';\n+import { createHmac, timingSafeEqual } from 'node:crypto';\n \n export function verifySignature(payload, signature, secret) {\n-  const expected = createHmac('sha256', secret).update(payload).digest('hex');\n-  return expected === signature;\n+  const expected = createHmac('sha256', secret).update(payload).digest();\n+  const received = Buffer.from(String(signature), 'hex');\n+  return received.length === expected.length && timingSafeEqual(received, expected);\n }",
+      "commitShas": [
+        "b8caec3889b661763274b9bf40f1b83492be5456"
+      ]
+    }
+  ],
+  "warnings": []
+}
