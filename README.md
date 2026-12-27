@@ -3,6 +3,10 @@
 Turns the diff between two git refs, or a pull request, into release notes. Every line cites the commits and files
 behind it, and lines whose evidence cannot be verified are rejected.
 
+![The dashboard showing a sample release. A breaking change is listed first, with the diff that proves it open below.](docs/dashboard.png)
+
+*The built-in sample, generated with DeepSeek. The commit message says "refactor", but the diff shows a breaking change.*
+
 ## Run it
 
 Needs Node 22.12 or newer.
